@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "pluggy-demo": {
+      "comment": "Servidor MCP publico de demonstracao da Pluggy (usuario ficticio, sem cadastro). Ajuste a URL conforme a documentacao oficial vigente.",
+      "url": "https://mcp.pluggy.ai/mcp"
+    },
+    "plaid": {
+      "comment": "Servidor MCP da Plaid com credenciais proprias (sandbox). Nunca versione valores reais: use variaveis de ambiente.",
+      "command": "npx",
+      "args": ["-y", "@plaid/mcp-server"],
+      "env": {
+        "PLAID_CLIENT_ID": "${PLAID_CLIENT_ID}",
+        "PLAID_SECRET": "${PLAID_SECRET}",
+        "PLAID_ENV": "sandbox"
+      }
+    }
+  }
+}
