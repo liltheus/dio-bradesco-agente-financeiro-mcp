@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco no Bolso — Agente Financeiro com MCP (protótipo)</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;display:flex;justify-content:center}
+main{width:min(720px,94vw);padding:24px 0 40px}
+h1{font-size:1.4rem}.sub{color:#94a3b8;font-size:.9rem}
+#chat{background:#1e293b;border-radius:16px;padding:16px;min-height:320px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;line-height:1.45;white-space:pre-line}
+.eu{align-self:flex-end;background:#2563eb;color:#fff}
+.agente{align-self:flex-start;background:#334155}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button{background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:999px;padding:8px 14px;cursor:pointer}
+button:hover{background:#334155}
+form{display:flex;gap:8px}input{flex:1;padding:12px;border-radius:12px;border:1px solid #475569;background:#1e293b;color:#e2e8f0}
+.enviar{background:#dc2626;border:none;color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>🏦 Banco no Bolso — agente financeiro</h1>
+<p class="sub">Protótipo do Projeto Final Bradesco (DIO). Dados <strong>fictícios</strong> de demonstração; em produção, as respostas viriam do servidor MCP (Pluggy/Plaid) conectado às contas do cliente, com consentimento.</p>
+<div id="chat"></div>
+<div class="chips">
+<button data-q="Qual é o meu saldo?">Meu saldo</button>
+<button data-q="Gastos por categoria">Gastos por categoria</button>
+<button data-q="Quanto gastei com alimentação?">Alimentação</button>
+<button data-q="Últimas transações">Últimas transações</button>
+</div>
+<form id="f"><input id="i" placeholder="Pergunte sobre suas finanças..." autocomplete="off"><button class="enviar">Enviar</button></form>
+</main>
+<script>
+// Dados fictícios (em produção: respostas das ferramentas MCP da Pluggy/Plaid)
+const conta={saldo:4382.17};
+const transacoes=[
+ {data:"22/12",descricao:"Mercado Boa Praça",categoria:"Alimentação",valor:-284.40},
+ {data:"21/12",descricao:"Restaurante Sabor",categoria:"Alimentação",valor:-128.00},
+ {data:"20/12",descricao:"Padaria Central",categoria:"Alimentação",valor:-200.00},
+ {data:"19/12",descricao:"Aluguel",categoria:"Moradia",valor:-1450.00},
+ {data:"18/12",descricao:"Combustível",categoria:"Transporte",valor:-180.00},
+ {data:"17/12",descricao:"Aplicativo de transporte",categoria:"Transporte",valor:-138.90},
+ {data:"16/12",descricao:"Cinema",categoria:"Lazer",valor:-240.00},
+ {data:"15/12",descricao:"Streaming",categoria:"Assinaturas",valor:-89.70},
+ {data:"14/12",descricao:"Farmácia",categoria:"Saúde",valor:-75.00},
+ {data:"13/12",descricao:"Salário",categoria:"Receita",valor:6500.00}
+];
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const chat=document.getElementById("chat");
+function bolha(texto,classe){const d=document.createElement("div");d.className="msg "+classe;d.textContent=texto;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function gastosPorCategoria(){
+ const mapa={};let total=0;
+ for(const t of transacoes){if(t.valor<0){mapa[t.categoria]=(mapa[t.categoria]||0)-t.valor;total-=t.valor;}}
+ return Object.entries(mapa).sort((a,b)=>b[1]-a[1])
+  .map(([c,v])=>`${c}: ${brl(v)} (${Math.round(v/total*100)}%)`).join("\n");
+}
+function responder(pergunta){
+ const p=pergunta.toLowerCase();
+ if(p.includes("saldo"))return `Seu saldo atual é ${brl(conta.saldo)} (conta corrente, dados de demonstração).`;
+ if(p.includes("categoria"))return "Seus gastos do mês por categoria:\n"+gastosPorCategoria();
+ const cats=["alimentação","moradia","transporte","lazer","assinaturas","saúde"];
+ for(const c of cats){if(p.includes(c)){
+   const soma=transacoes.filter(t=>t.categoria.toLowerCase()===c&&t.valor<0).reduce((s,t)=>s-t.valor,0);
+   return `Em ${c} você gastou ${brl(soma)} este mês.`;}}
+ if(p.includes("transa")||p.includes("últim")||p.includes("ultim"))
+   return "Últimas transações:\n"+transacoes.slice(0,5).map(t=>`${t.data} · ${t.descricao}: ${brl(t.valor)}`).join("\n");
+ return "Posso ajudar com saldo, gastos por categoria e últimas transações. Tente uma das sugestões abaixo. 🙂";
+}
+function perguntar(texto){bolha(texto,"eu");setTimeout(()=>bolha(responder(texto),"agente"),350);}
+bolha("Olá! Sou o Banco no Bolso, seu agente financeiro. Pergunte sobre saldo, gastos por categoria ou transações.","agente");
+document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>perguntar(b.dataset.q));
+document.getElementById("f").onsubmit=e=>{e.preventDefault();const i=document.getElementById("i");if(i.value.trim())perguntar(i.value.trim());i.value="";};
+</script>
+</body>
+</html>
